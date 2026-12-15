@@ -130,3 +130,25 @@ variable "tg_stickiness" {
     cookie_duration = 86400
   }
 }
+
+# 아래 넷은 콘솔로 만든 기존 빌드·서비스를 그대로 옮겨올 때만 지정한다(INFRA-9700 프론트 이관).
+variable "container_name" {
+  description = "null 이면 {project}-{region}-{application}-container-{environment}"
+  type        = string
+  default     = null
+}
+
+variable "task_cpu" {
+  type    = string
+  default = "1024"
+}
+
+variable "task_memory" {
+  type    = string
+  default = "3072"
+}
+
+variable "tg_port" {
+  type    = number
+  default = 80
+}

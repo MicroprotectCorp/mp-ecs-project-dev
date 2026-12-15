@@ -1,6 +1,7 @@
 data "aws_caller_identity" "current" {}
 locals {
-  account_id = data.aws_caller_identity.current.account_id
+  account_id     = data.aws_caller_identity.current.account_id
+  container_name = var.container_name != null ? var.container_name : join("-", ["${var.mp_project}", "${var.mp_region}", lower("${var.application_name}"), "container", "${var.mp_environment}"])
 }
 
 resource "aws_secretsmanager_secret" "mp_ecs_service_secrets" {
@@ -35,7 +36,7 @@ resource "aws_lb_target_group" "mp_ecs_service_alb_tg" {
   load_balancing_cross_zone_enabled  = "use_load_balancer_configuration"
   name                               = join("-", ["${var.mp_project}", "${var.mp_region}", lower("${var.application_name}"), "tg", "${var.mp_environment}"])
   name_prefix                        = null
-  port                               = 80
+  port                               = var.tg_port
   preserve_client_ip                 = null
   protocol                           = "HTTP"
   protocol_version                   = "HTTP1"
@@ -103,7 +104,7 @@ resource "aws_ecs_task_definition" "mp_ecs_service_taskdef" {
         }
       }
       mountPoints = []
-      name        = join("-", ["${var.mp_project}", "${var.mp_region}", lower("${var.application_name}"), "container", "${var.mp_environment}"])
+      name        = local.container_name
       portMappings = [
         {
           containerPort = var.container_port
@@ -120,10 +121,10 @@ resource "aws_ecs_task_definition" "mp_ecs_service_taskdef" {
       volumesFrom = []
     }
   ])
-  cpu                      = "1024"
+  cpu                      = var.task_cpu
   execution_role_arn       = var.execution_role_arn != null ? var.execution_role_arn : "arn:aws:iam::${local.account_id}:role/ecsTaskExecutionRole"
   ipc_mode                 = null
-  memory                   = "3072"
+  memory                   = var.task_memory
   network_mode             = "awsvpc"
   pid_mode                 = null
   requires_compatibilities = ["FARGATE"]
@@ -220,7 +221,7 @@ resource "aws_ecs_service" "mp_ecs_service" {
   dynamic "load_balancer" {
     for_each = var.need_loadbalancer == true ? [1] : []
     content {
-      container_name   = join("-", ["${var.mp_project}", "${var.mp_region}", lower("${var.application_name}"), "container", "${var.mp_environment}"])
+      container_name   = local.container_name
       container_port   = var.container_port
       elb_name         = null
       target_group_arn = aws_lb_target_group.mp_ecs_service_alb_tg[0].arn
