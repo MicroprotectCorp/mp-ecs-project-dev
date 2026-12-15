@@ -93,7 +93,7 @@ resource "aws_ecs_task_definition" "mp_ecs_service_taskdef" {
       entryPoint  = []
       environment = []
       essential   = true
-      image       = join(":", ["${aws_ecr_repository.mp_ecs_service_ecr_repo.repository_url}", "init"])
+      image       = var.container_image != null ? var.container_image : join(":", ["${aws_ecr_repository.mp_ecs_service_ecr_repo.repository_url}", "init"])
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -112,12 +112,12 @@ resource "aws_ecs_task_definition" "mp_ecs_service_taskdef" {
           protocol      = "tcp"
         }
       ]
-      secrets = [
+      secrets = var.enc_key_secret ? [
         {
           name      = "ENC_KEY"
           valueFrom = aws_secretsmanager_secret.mp_ecs_service_secrets.arn
         }
-      ]
+      ] : []
       volumesFrom = []
     }
   ])
@@ -191,7 +191,7 @@ resource "aws_ecs_service" "mp_ecs_service" {
   cluster                            = var.cluster_arn
   deployment_maximum_percent         = 200
   deployment_minimum_healthy_percent = 100
-  desired_count                      = 0
+  desired_count                      = var.desired_count
   enable_ecs_managed_tags            = false
   enable_execute_command             = var.enable_execute_command
   force_new_deployment               = null
