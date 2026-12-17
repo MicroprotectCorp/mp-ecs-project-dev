@@ -27,6 +27,11 @@ variable "loadbalancer_arn" {
 variable "container_port" {
   default = 23215
 }
+variable "need_listener" {
+  description = "Create the service's own listener on listener_port. Set false when the service is reached only through a host rule on the ALB's shared 443 listener, so no extra (plain HTTP) listener is opened."
+  type        = bool
+  default     = true
+}
 variable "listener_port" {
   default = 23215
 }

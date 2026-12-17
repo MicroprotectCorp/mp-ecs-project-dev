@@ -9,7 +9,7 @@ resource "aws_secretsmanager_secret" "mp_ecs_service_secrets" {
 }
 
 resource "aws_lb_listener" "mp_ecs_service_alb_listener" {
-  count = var.need_loadbalancer ? 1 : 0
+  count = var.need_loadbalancer && var.need_listener ? 1 : 0
 
   alpn_policy       = null
   certificate_arn   = var.alb_certificate_arn
